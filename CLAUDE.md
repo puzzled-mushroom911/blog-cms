@@ -4,6 +4,8 @@
 
 This is a lightweight CMS for managing AI-generated blog posts. Built with React 19, Vite, Tailwind CSS 4, and Supabase.
 
+**One Supabase project, configured in `.env`.** There is no hosted mode, no in-browser bring-your-own-database connection, and no WordPress publishing — they were removed to keep the CMS simple. Don't add them back without asking.
+
 - **Repository:** [github.com/puzzled-mushroom911/blog-cms](https://github.com/puzzled-mushroom911/blog-cms)
 - **Directory:** `~/blog-cms/`
 - **Supabase project ID:** (your project ref — find it in your Supabase URL: `https://<project-id>.supabase.co`)
@@ -34,7 +36,7 @@ The CMS has 5 sidebar items:
 | **Calendar** | `/calendar` | Monthly calendar view of scheduled content. Quick-approve buttons on draft/review items. |
 | **Analytics** | `/analytics` | Keyword opportunity maps, pipeline funnel, difficulty distribution, publishing velocity, top opportunities table. |
 | **Docs** | `/docs` | In-app documentation: Getting Started, Prompts & Workflows, Database Setup, Feedback Loop, Connect Website, Customization, API Reference. |
-| **Settings** | `/settings` | Database connection, content preferences (style rules), API keys, WordPress connection, Content Pipeline toggle, site configuration. |
+| **Settings** | `/settings` | Shows the connected Supabase project (from `.env`), content preferences (style rules), API keys, Content Pipeline toggle, site configuration. |
 
 **Content Pipeline** (`/topics`) — available when toggled on in Settings. Advanced topic research and keyword management with statuses: idea → researched → approved → writing → written.
 

@@ -359,7 +359,7 @@ Yes. Create additional users in Supabase Auth. All authenticated users have full
 Run `npm run build` and deploy the `dist/` folder to any static host (Vercel, Netlify, Cloudflare Pages, etc.). It is a client-side app -- no server needed.
 
 **Is there a hosted version?**
-A hosted instance runs at [cms.moonify.ai](https://cms.moonify.ai) for people who want to try the CMS without running anything locally. It uses the same code in this repo and reads/writes your own Supabase project (we don't see your data either way). The recommended path is local — you get more out of the markdown sync, the MCP server, and the agentic workflow when the CMS lives on your machine.
+No. The CMS connects to exactly one Supabase project — yours — set by `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. There is no in-browser "connect a database" step, no shared hosted database, and no WordPress publishing. If you want it online, build it and put `dist/` on any static host with those two variables set.
 
 ## License
 
