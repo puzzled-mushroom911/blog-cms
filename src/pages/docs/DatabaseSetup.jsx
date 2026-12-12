@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Copy, CheckCircle, Database, Table2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import VideoClip from '@/components/VideoClip';
+import SCHEMA_SQL from '../../../supabase/schema.sql?raw';
 
 function CopyButton({ text }) {
   const [copied, setCopied] = useState(false);
@@ -18,191 +19,8 @@ function CopyButton({ text }) {
   );
 }
 
-const SCHEMA_SQL = `-- Blog CMS — Complete Database Schema
--- Run this in your Supabase SQL Editor to set up everything the CMS needs.
--- https://github.com/puzzled-mushroom911/blog-cms
+// The same file the setup page and `npm run init` use — one copy of the schema.
 
--- ============================================================
--- Extensions
--- ============================================================
-
-create extension if not exists "pgvector" with schema extensions;
-
--- ============================================================
--- Helper Functions
--- ============================================================
-
-create or replace function public.update_updated_at()
-returns trigger language plpgsql as $$
-begin
-  NEW.updated_at = now();
-  return NEW;
-end;
-$$;
-
--- ============================================================
--- 1. Profiles (auto-created on signup)
--- ============================================================
-
-create table public.profiles (
-  id          uuid primary key references auth.users on delete cascade,
-  display_name text,
-  avatar_url  text,
-  created_at  timestamptz default now(),
-  updated_at  timestamptz default now()
-);
-
-alter table public.profiles enable row level security;
-
-create policy "Anyone can read profiles"    on public.profiles for select using (true);
-create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
-create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
-
-create trigger profiles_updated_at before update on public.profiles
-  for each row execute function update_updated_at();
-
--- Auto-create profile on signup
-create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (NEW.id, NEW.raw_user_meta_data->>'full_name')
-  on conflict (id) do nothing;
-  return NEW;
-end;
-$$;
-
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
-
--- ============================================================
--- 2. Workspaces (multi-tenant)
--- ============================================================
-
-create table public.workspaces (
-  id         uuid primary key default gen_random_uuid(),
-  name       text not null,
-  slug       text not null unique,
-  owner_id   uuid not null references auth.users on delete cascade,
-  settings   jsonb default '{}'::jsonb,
-  created_at timestamptz default now()
-);
-
-alter table public.workspaces enable row level security;
-
-create table public.workspace_members (
-  id           uuid primary key default gen_random_uuid(),
-  workspace_id uuid not null references public.workspaces on delete cascade,
-  user_id      uuid not null references auth.users on delete cascade,
-  role         text not null default 'editor',
-  created_at   timestamptz default now(),
-  unique (workspace_id, user_id)
-);
-
-alter table public.workspace_members enable row level security;
-
-create or replace function public.is_workspace_member(ws_id uuid)
-returns boolean language sql stable security definer as $$
-  select exists (
-    select 1 from workspace_members
-    where workspace_id = ws_id and user_id = auth.uid()
-  );
-$$;
-
--- ============================================================
--- 3. Blog Posts
--- ============================================================
-
-create table public.blog_posts (
-  id               uuid primary key default gen_random_uuid(),
-  slug             text not null unique,
-  title            text not null,
-  excerpt          text not null,
-  date             date not null,
-  read_time        text not null,
-  author           text not null default 'Author',
-  category         text not null,
-  tags             text[] not null default '{}',
-  youtube_id       text,
-  video_duration   text,
-  image            text not null,
-  meta_description text not null,
-  keywords         text not null default '',
-  content          jsonb not null default '[]',
-  status           text not null default 'draft',
-  editor_notes     jsonb default '[]',
-  original_content jsonb,
-  sources          jsonb default '[]',
-  ai_reasoning     text default '',
-  workspace_id     uuid references public.workspaces on delete set null,
-  created_at       timestamptz default now(),
-  updated_at       timestamptz default now()
-);
-
--- ============================================================
--- 4. Blog Topics (content pipeline)
--- ============================================================
-
-create table public.blog_topics (
-  id                  uuid primary key default gen_random_uuid(),
-  title               text not null,
-  primary_keyword     text not null,
-  secondary_keywords  text[] default '{}',
-  search_volume       integer default 0,
-  keyword_difficulty  integer default 0,
-  cpc                 numeric(10,2) default 0,
-  competition_level   text default 'medium',
-  status              text default 'researched',
-  research_data       jsonb default '{}',
-  blog_post_id        uuid references public.blog_posts on delete set null,
-  seo_page_id         uuid,
-  notes               text default '',
-  workflow_type       text default 'editorial',
-  workspace_id        uuid references public.workspaces on delete set null,
-  created_at          timestamptz default now(),
-  updated_at          timestamptz default now()
-);
-
--- ============================================================
--- 5. Feedback & Embeddings (learning system)
--- ============================================================
-
-create table public.feedback (
-  id            uuid primary key default gen_random_uuid(),
-  post_id       uuid references public.blog_posts on delete set null,
-  block_index   integer not null,
-  block_type    text not null,
-  original_text text not null,
-  edited_text   text not null,
-  context       text not null default '',
-  workspace_id  uuid references public.workspaces on delete set null,
-  created_at    timestamptz default now()
-);
-
-create table public.feedback_embeddings (
-  id           bigint generated always as identity primary key,
-  feedback_id  uuid references public.feedback on delete cascade,
-  content      text not null,
-  embedding    extensions.vector(384),
-  workspace_id uuid references public.workspaces on delete set null
-);
-
--- ============================================================
--- 6. Preferences (global style rules)
--- ============================================================
-
-create table public.preferences (
-  id           uuid primary key default gen_random_uuid(),
-  rule         text not null,
-  category     text not null default 'tone',
-  active       boolean default true,
-  workspace_id uuid references public.workspaces on delete set null,
-  created_at   timestamptz default now()
-);
-
--- See the full schema for: seo_pages, editorial_research,
--- cms_block_comments, blog_post_relations, api_keys,
--- RLS policies, triggers, and helper functions.`;
 
 const TABLES = [
   {
@@ -268,7 +86,7 @@ const TABLES = [
   },
   {
     name: 'workspaces',
-    desc: 'Multi-tenant workspace isolation',
+    desc: 'Your workspace: every post, topic and setting belongs to one',
     columns: [
       { name: 'id', type: 'uuid', notes: 'Primary key' },
       { name: 'name', type: 'text', notes: 'Workspace name' },
@@ -310,9 +128,9 @@ export default function DatabaseSetup() {
           <div className="flex items-start gap-3">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex-shrink-0 mt-0.5">2</span>
             <div>
-              <p className="text-sm font-medium text-slate-700">Enable pgvector extension</p>
+              <p className="text-sm font-medium text-slate-700">Add the keys to .env</p>
               <p className="text-xs text-slate-500">
-                Go to Database &gt; Extensions in your Supabase dashboard and enable <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">pgvector</code>. This is required for the feedback embedding system.
+                Copy <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">.env.example</code> to <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">.env</code> and fill in <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">VITE_SUPABASE_URL</code> and <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">VITE_SUPABASE_ANON_KEY</code>. Then run <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">npm run dev</code>.
               </p>
             </div>
           </div>
@@ -320,9 +138,9 @@ export default function DatabaseSetup() {
           <div className="flex items-start gap-3">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex-shrink-0 mt-0.5">3</span>
             <div>
-              <p className="text-sm font-medium text-slate-700">Run the schema SQL</p>
+              <p className="text-sm font-medium text-slate-700">Run the schema</p>
               <p className="text-xs text-slate-500">
-                Open the SQL Editor in Supabase, paste the full schema below, and run it. This creates all tables, RLS policies, triggers, and helper functions.
+                Open the CMS and click <strong>Set up your database and account</strong>. Copy the SQL into the Supabase SQL Editor and run it. It creates every table, security rule and helper function, and turns on pgvector. It's safe to run again.
               </p>
             </div>
           </div>
@@ -330,9 +148,9 @@ export default function DatabaseSetup() {
           <div className="flex items-start gap-3">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex-shrink-0 mt-0.5">4</span>
             <div>
-              <p className="text-sm font-medium text-slate-700">Configure environment variables</p>
+              <p className="text-sm font-medium text-slate-700">Create your account</p>
               <p className="text-xs text-slate-500">
-                Set <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">VITE_SUPABASE_URL</code> and <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">VITE_SUPABASE_ANON_KEY</code> in your <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">.env</code> file.
+                Back on the setup page, click <strong>check again</strong>, then create your login. That's it.
               </p>
             </div>
           </div>
@@ -348,10 +166,6 @@ export default function DatabaseSetup() {
             <CopyButton text={SCHEMA_SQL} />
           </div>
           <pre className="text-xs bg-slate-950 text-slate-200 p-4 rounded-lg overflow-x-auto font-mono max-h-96 overflow-y-auto">{SCHEMA_SQL}</pre>
-          <p className="text-xs text-slate-500 mt-2">
-            This is a condensed version. The full schema with all RLS policies and helper functions is available in the{' '}
-            <a href="https://github.com/puzzled-mushroom911/blog-cms/blob/main/supabase/schema.sql" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 underline">GitHub repository</a>.
-          </p>
         </div>
       </section>
 

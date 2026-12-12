@@ -1,11 +1,5 @@
 # Blog CMS
 
-<p align="center">
-  <img src="https://moonify.ai/moonify-logo.svg" alt="Moonify" height="40">
-  <br>
-  <em>Built by the <a href="https://github.com/puzzled-mushroom911/blog-cms">Moonify.ai</a> team</em>
-</p>
-
 A **local-first** content management system for AI-generated blog posts. Runs on your machine, uses your Supabase, talks to your Claude Code. No vendor lock-in, no SaaS subscription, no telemetry — your content lives on your laptop and in your database.
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 + Supabase (your project, free tier)
@@ -100,7 +94,12 @@ Then in Supabase Dashboard → Database → Webhooks → Create new: Table `feed
 
 ### Manual install (if you'd rather not use `npx blog-cms init`)
 
-If you prefer to set things up by hand: run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor, create an Auth user (Authentication → Users → Add user with "Auto Confirm" checked), then `cp .env.example .env` and paste your Project URL and anon key into `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `npm run dev` starts the CMS.
+If you prefer to set things up by hand:
+
+1. `cp .env.example .env` and paste your Project URL and anon key into `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+2. `npm run dev` and open the CMS. Click **Set up your database and account**.
+3. Copy the SQL it shows into your Supabase SQL Editor and run it. It's the same file as [`supabase/schema.sql`](supabase/schema.sql) and is safe to run again.
+4. Click **check again**, then create your login.
 
 ## Three Ways to Use the CMS
 

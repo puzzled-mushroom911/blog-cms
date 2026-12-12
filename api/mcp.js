@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
 function createMcpServer(supabase, workspace_id) {
   const server = new McpServer({
-    name: 'moonify-cms',
+    name: 'blog-cms',
     version: '1.0.0',
   });
 

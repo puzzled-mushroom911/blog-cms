@@ -1,8 +1,8 @@
 /**
  * Site configuration
  *
- * In multi-tenant mode, config is stored in workspaces.settings JSONB.
- * In self-host mode (no workspace), falls back to localStorage.
+ * Saved per workspace in workspaces.settings (JSONB).
+ * Falls back to localStorage before a workspace has loaded.
  *
  * Every component reads config through getConfig() so overrides
  * take effect immediately without redeploying.
@@ -13,7 +13,7 @@ const defaults = {
   siteName: 'My Blog CMS',
   siteUrl: '',
   defaultAuthor: 'Author',
-  cmsTitle: 'Moonify',
+  cmsTitle: 'Blog CMS',
   blogPathPrefix: '/blog',
   youtubeChannel: '',
   pexelsApiKey: '',

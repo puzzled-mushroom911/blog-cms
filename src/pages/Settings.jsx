@@ -376,7 +376,7 @@ export default function Settings() {
                 </p>
                 <pre className="text-[11px] bg-white p-3 rounded border border-emerald-200 text-emerald-900 font-mono overflow-x-auto whitespace-pre">{JSON.stringify({
   mcpServers: {
-    'moonify-cms': {
+    'blog-cms': {
       type: 'streamable-http',
       url: `${window.location.origin}/api/mcp`,
       headers: { Authorization: `Bearer ${newlyCreatedKey}` },

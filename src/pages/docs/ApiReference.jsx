@@ -74,7 +74,7 @@ const METHOD_COLORS = {
 export default function ApiReference() {
   const mcpConfig = JSON.stringify({
     mcpServers: {
-      'moonify-cms': {
+      'blog-cms': {
         type: 'streamable-http',
         url: `${window.location.origin}/api/mcp`,
         headers: { Authorization: 'Bearer YOUR_API_KEY' },

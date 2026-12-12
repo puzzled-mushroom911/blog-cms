@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConnection } from '../contexts/ConnectionContext';
 import { useAuth } from '../contexts/AuthContext';
-import { SETUP_SQL, REQUIRED_TABLES } from '../lib/setupSql';
+import SETUP_SQL from '../../supabase/schema.sql?raw';
+
+const REQUIRED_TABLES = ['blog_posts', 'blog_topics', 'seo_pages', 'feedback', 'feedback_embeddings', 'preferences', 'workspaces', 'workspace_members', 'api_keys'];
 import { toast } from 'sonner';
 import {
   FileText, Copy, CheckCircle, AlertCircle,

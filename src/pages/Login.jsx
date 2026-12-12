@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import Logo from '@/components/Logo';
 
 export default function Login() {
   const { user, signIn } = useAuth();
@@ -30,7 +31,7 @@ export default function Login() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <img src="https://moonify.ai/moonify-logo.svg" alt="Moonify" className="h-12 mx-auto mb-4" />
+          <div className="flex justify-center mb-4"><Logo size="lg" /></div>
           <p className="text-sm text-slate-500 mt-1">Sign in to manage content</p>
         </div>
 

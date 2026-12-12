@@ -10,10 +10,15 @@ export function WorkspaceProvider({ children }) {
   const { supabase, connected } = useConnection();
   const [workspace, setWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Which user the current `workspace` was loaded for. Until it matches the signed-in
+  // user, we're still loading — otherwise the route guard sees "no workspace" for one
+  // render after sign-in and redirects to /create-workspace.
+  const [loadedFor, setLoadedFor] = useState(null);
 
   const loadWorkspace = useCallback(async () => {
     if (!supabase || !user) {
       setWorkspace(null);
+      setLoadedFor(null);
       setLoading(false);
       return;
     }
@@ -26,11 +31,22 @@ export function WorkspaceProvider({ children }) {
       .select('workspace_id, role')
       .eq('user_id', user.id);
 
-    if (memberError || !memberships || memberships.length === 0) {
-      // No workspace found — try creating a default one (self-host migration)
+    if (memberError) {
+      // A failed read is not "no workspace" — don't create one on a network blip.
+      console.error('Could not load workspace memberships:', memberError);
+      setWorkspace(null);
+      setWorkspaceSettings(null);
+      setLoadedFor(user.id);
+      setLoading(false);
+      return;
+    }
+
+    if (!memberships || memberships.length === 0) {
+      // No workspace yet — create a default one
       const defaultWs = await ensureDefaultWorkspace(supabase, user);
       setWorkspace(defaultWs);
       setWorkspaceSettings(defaultWs?.settings ?? null);
+      setLoadedFor(user.id);
       setLoading(false);
       return;
     }
@@ -50,6 +66,7 @@ export function WorkspaceProvider({ children }) {
       setWorkspaceSettings(ws.settings);
     }
 
+    setLoadedFor(user.id);
     setLoading(false);
   }, [supabase, user]);
 
@@ -64,7 +81,7 @@ export function WorkspaceProvider({ children }) {
   }, [connected, user, loadWorkspace]);
 
   return (
-    <WorkspaceContext.Provider value={{ workspace, workspaceId: workspace?.id ?? null, loading, reload: loadWorkspace }}>
+    <WorkspaceContext.Provider value={{ workspace, workspaceId: workspace?.id ?? null, loading: loading || (!!user && loadedFor !== user.id), reload: loadWorkspace }}>
       {children}
     </WorkspaceContext.Provider>
   );
