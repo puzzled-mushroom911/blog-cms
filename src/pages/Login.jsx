@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useConnection } from '../contexts/ConnectionContext';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import Logo from '@/components/Logo';
 
 export default function Login() {
   const { user, signIn } = useAuth();
-  const { connected, disconnect, connectionMode, connectHosted, hasHostedCredentials } = useConnection();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,12 +19,6 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
-
-    // If not connected yet, try hosted credentials
-    if (!connected && hasHostedCredentials) {
-      connectHosted();
-      await new Promise(r => setTimeout(r, 100));
-    }
 
     const { error: authError } = await signIn(email, password);
     if (authError) {
@@ -38,7 +31,7 @@ export default function Login() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <img src="https://moonify.ai/moonify-logo.svg" alt="Moonify" className="h-12 mx-auto mb-4" />
+          <div className="flex justify-center mb-4"><Logo size="lg" /></div>
           <p className="text-sm text-slate-500 mt-1">Sign in to manage content</p>
         </div>
 
@@ -63,18 +56,10 @@ export default function Login() {
           </div>
         </form>
 
-        <div className="mt-4 text-center space-y-2">
-          <p className="text-xs text-slate-400">
-            Don't have an account?{' '}
-            <button type="button" onClick={() => navigate('/welcome')} className="text-blue-600 hover:text-blue-700">Get started</button>
-          </p>
-          {connectionMode === 'byo' && (
-            <p className="text-xs text-slate-400">
-              Wrong Supabase project?{' '}
-              <button type="button" onClick={() => { disconnect(); navigate('/connect'); }} className="text-blue-600 hover:text-blue-700">Disconnect</button>
-            </p>
-          )}
-        </div>
+        <p className="mt-4 text-center text-xs text-slate-400">
+          First time here?{' '}
+          <button type="button" onClick={() => navigate('/setup')} className="text-blue-600 hover:text-blue-700">Set up your database and account</button>
+        </p>
       </div>
     </div>
   );

@@ -4,11 +4,8 @@ import { useConnection } from './contexts/ConnectionContext';
 import { Toaster } from "@/components/ui/sonner";
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
-import Welcome from './pages/Welcome';
-import Connect from './pages/Connect';
 import Setup from './pages/Setup';
 import Login from './pages/Login';
-import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import CreateWorkspace from './pages/CreateWorkspace';
@@ -28,7 +25,9 @@ export default function App() {
   const { loading } = useAuth();
   const { connected } = useConnection();
 
-  if (loading && connected) {
+  if (!connected) return <NotConfigured />;
+
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
@@ -39,13 +38,10 @@ export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/welcome" element={<Welcome />} />
-        <Route path="/signup" element={<Signup />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/connect" element={<Connect />} />
-        <Route path="/setup" element={connected ? <Setup /> : <Navigate to="/connect" replace />} />
+        <Route path="/setup" element={<Setup />} />
         <Route path="/create-workspace" element={<CreateWorkspace />} />
 
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
@@ -63,11 +59,26 @@ export default function App() {
           <Route path="docs" element={<Docs />} />
         </Route>
 
-        <Route path="*" element={
-          connected ? <Navigate to="/" replace /> : <Navigate to="/welcome" replace />
-        } />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toaster richColors position="bottom-right" />
     </>
+  );
+}
+
+// Shown until VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set in .env.
+function NotConfigured() {
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-xl border border-slate-200 p-6 shadow-sm text-sm">
+        <h1 className="text-lg font-semibold text-slate-900 mb-2">Connect your Supabase project</h1>
+        <ol className="list-decimal pl-5 space-y-1.5 text-slate-600">
+          <li>Create a free project at <a className="text-blue-600 hover:text-blue-700" href="https://supabase.com" target="_blank" rel="noreferrer">supabase.com</a>.</li>
+          <li>Copy <code className="text-slate-800">.env.example</code> to <code className="text-slate-800">.env</code>.</li>
+          <li>Fill in <code className="text-slate-800">VITE_SUPABASE_URL</code> and <code className="text-slate-800">VITE_SUPABASE_ANON_KEY</code> (Project Settings → API).</li>
+          <li>Restart <code className="text-slate-800">npm run dev</code>. The setup page will create your tables and account.</li>
+        </ol>
+      </div>
+    </div>
   );
 }

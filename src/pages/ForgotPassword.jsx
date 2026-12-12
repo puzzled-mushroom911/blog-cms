@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import Logo from '@/components/Logo';
 
 export default function ForgotPassword() {
   const { supabase } = useConnection();
@@ -57,7 +58,7 @@ export default function ForgotPassword() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <img src="https://moonify.ai/moonify-logo.svg" alt="Moonify" className="h-10 mx-auto mb-4" />
+          <div className="flex justify-center mb-4"><Logo size="lg" /></div>
           <h1 className="text-2xl font-bold text-slate-900">Reset your password</h1>
           <p className="text-sm text-slate-500 mt-2">Enter your email and we'll send you a reset link.</p>
         </div>

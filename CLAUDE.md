@@ -4,6 +4,8 @@
 
 This is a lightweight CMS for managing AI-generated blog posts. Built with React 19, Vite, Tailwind CSS 4, and Supabase.
 
+**One Supabase project, configured in `.env`.** There is no hosted mode, no in-browser bring-your-own-database connection, and no WordPress publishing — they were removed to keep the CMS simple. Don't add them back without asking.
+
 - **Repository:** [github.com/puzzled-mushroom911/blog-cms](https://github.com/puzzled-mushroom911/blog-cms)
 - **Directory:** `~/blog-cms/`
 - **Supabase project ID:** (your project ref — find it in your Supabase URL: `https://<project-id>.supabase.co`)
@@ -34,7 +36,7 @@ The CMS has 5 sidebar items:
 | **Calendar** | `/calendar` | Monthly calendar view of scheduled content. Quick-approve buttons on draft/review items. |
 | **Analytics** | `/analytics` | Keyword opportunity maps, pipeline funnel, difficulty distribution, publishing velocity, top opportunities table. |
 | **Docs** | `/docs` | In-app documentation: Getting Started, Prompts & Workflows, Database Setup, Feedback Loop, Connect Website, Customization, API Reference. |
-| **Settings** | `/settings` | Database connection, content preferences (style rules), API keys, WordPress connection, Content Pipeline toggle, site configuration. |
+| **Settings** | `/settings` | Shows the connected Supabase project (from `.env`), content preferences (style rules), API keys, Content Pipeline toggle, site configuration. |
 
 **Content Pipeline** (`/topics`) — available when toggled on in Settings. Advanced topic research and keyword management with statuses: idea → researched → approved → writing → written.
 
@@ -69,7 +71,7 @@ Two tabs:
 | image | text | Featured image URL |
 | meta_description | text | SEO meta description |
 | keywords | text | SEO keywords |
-| content | JSONB | Array of content blocks (paragraph, heading, list, callout, quote, image, table, stat-cards, pros-cons, info-box, process-steps) |
+| content | JSONB | Array of content blocks (see Content Block Types below) |
 | status | text | draft, needs-review, published (see Status Transitions below) |
 | editor_notes | JSONB | Array of {blockIndex, text, author, createdAt, resolved} — inline comments on content blocks (see Resolving Editor Comments workflow) |
 | sources | JSONB | Array of {url, title, type, note} — research sources (internal only, not shown on public site). Types: reddit, youtube, government, news, data, mls, local, other |
@@ -389,6 +391,12 @@ When writing blog posts, use these JSONB block types. These field names match wh
 - `{ "type": "table", "headers": ["..."], "rows": [["...", "..."]] }`
 - `{ "type": "stat-cards", "cards": [{ "number": "95%", "label": "...", "sublabel": "..." }] }`
 - `{ "type": "pros-cons", "pros": ["..."], "cons": ["..."], "prosTitle": "...", "consTitle": "..." }` (titles optional)
+- `{ "type": "tool-link", "label": "Free Tool", "href": "/flood-zone-map", "linkText": "..." }` (href is a path on your site)
+- `{ "type": "related-link", "slug": "other-post-slug", "linkText": "..." }` (slug must be a published post)
+- `{ "type": "neighborhood-card", "name": "...", "subtitle": "...", "stats": [{ "label": "...", "value": "..." }], "tags": ["..."] }`
+- `{ "type": "timeline", "items": [{ "year": "1911", "text": "..." }] }`
+- `{ "type": "chart", "svg": "<svg ...>", "title": "...", "source": "..." }`
+- `{ "type": "video", "youtube_id": "...", "title": "...", "caption": "..." }`
 
 ## Prompt Block Type
 

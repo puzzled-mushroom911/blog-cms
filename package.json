@@ -1,5 +1,6 @@
 {
-  "name": "@moonify/blog-cms",
+  "name": "blog-cms",
+  "private": true,
   "version": "1.1.0",
   "type": "module",
   "description": "Local-first CMS for AI-generated blog posts. Runs on your machine, talks to Claude Code via MCP, content is plain markdown. React 19 + Vite + Tailwind CSS 4 + Supabase.",

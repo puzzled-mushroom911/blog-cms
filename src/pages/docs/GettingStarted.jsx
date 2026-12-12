@@ -46,9 +46,9 @@ export default function GettingStarted() {
           <div className="flex items-start gap-3">
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex-shrink-0 mt-0.5">1</span>
             <div>
-              <p className="text-sm font-medium text-slate-700">Sign up and create a workspace</p>
+              <p className="text-sm font-medium text-slate-700">Set up your database and account</p>
               <p className="text-xs text-slate-500">
-                Your workspace is your isolated content environment. All posts, topics, preferences, and API keys are scoped to it.
+                Put your Supabase URL and anon key in <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-700">.env</code>, run the schema once, and create your login. The <strong>Database Setup</strong> tab walks through it.
               </p>
             </div>
           </div>
@@ -280,7 +280,7 @@ export default function GettingStarted() {
                 <Globe className="w-6 h-6 text-emerald-600" />
               </div>
               <p className="text-xs font-medium text-slate-700">Your Website</p>
-              <p className="text-[10px] text-slate-400">Supabase, API, or WordPress</p>
+              <p className="text-[10px] text-slate-400">Supabase or REST API</p>
             </div>
           </div>
 
@@ -295,7 +295,7 @@ export default function GettingStarted() {
               <strong className="text-slate-700">REST API</strong> provides standard HTTP endpoints for any tool or website that needs to read or write content.
             </p>
             <p>
-              <strong className="text-slate-700">Your website</strong> reads published posts from Supabase directly, via the REST API, or through WordPress publishing.
+              <strong className="text-slate-700">Your website</strong> reads published posts from Supabase directly or via the REST API.
             </p>
           </div>
         </div>

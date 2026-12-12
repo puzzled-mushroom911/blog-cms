@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getConfig } from '../config';
+import Logo from './Logo';
 import OnboardingTour, { hasCompletedOnboarding } from './OnboardingTour';
 import {
   LayoutDashboard,
@@ -63,11 +64,7 @@ export default function Layout() {
       >
         {/* Logo area */}
         <div className="h-14 flex items-center px-4 border-b border-slate-100">
-          <img
-            src="https://moonify.ai/moonify-logo.svg"
-            alt="Moonify"
-            className={`flex-shrink-0 ${collapsed ? 'w-8 h-8' : 'h-9'}`}
-          />
+          <Logo iconOnly={collapsed} />
         </div>
 
         {/* Nav */}
@@ -140,7 +137,7 @@ export default function Layout() {
           </button>
         </div>
 
-        {/* Moonify branding */}
+        {/* Footer link */}
         <div className="px-3 py-3 border-t border-slate-100">
           <a
             href="https://github.com/puzzled-mushroom911/blog-cms"

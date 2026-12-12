@@ -10,15 +10,25 @@ export function WorkspaceProvider({ children }) {
   const { supabase, connected } = useConnection();
   const [workspace, setWorkspace] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Which user the current `workspace` was loaded for. Until it matches the signed-in
+  // user, we're still loading — otherwise the route guard sees "no workspace" for one
+  // render after sign-in and redirects to /create-workspace.
+  const [loadedFor, setLoadedFor] = useState(null);
+  // Supabase hands out a new user object on every auth event (tab refocus, hourly token
+  // refresh). Key on the id so those don't reload the workspace.
+  const userId = user?.id ?? null;
 
   const loadWorkspace = useCallback(async () => {
     if (!supabase || !user) {
       setWorkspace(null);
+      setLoadedFor(null);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    // No setLoading(true) here: the first load for a user is already "loading" via
+    // loadedFor below, and a later reload must not swap the page for a spinner —
+    // that unmounts the editor and throws away unsaved edits.
 
     // Find workspaces the user belongs to
     const { data: memberships, error: memberError } = await supabase
@@ -26,11 +36,22 @@ export function WorkspaceProvider({ children }) {
       .select('workspace_id, role')
       .eq('user_id', user.id);
 
-    if (memberError || !memberships || memberships.length === 0) {
-      // No workspace found — try creating a default one (self-host migration)
+    if (memberError) {
+      // A failed read is not "no workspace" — don't create one on a network blip.
+      console.error('Could not load workspace memberships:', memberError);
+      setWorkspace(null);
+      setWorkspaceSettings(null);
+      setLoadedFor(user.id);
+      setLoading(false);
+      return;
+    }
+
+    if (!memberships || memberships.length === 0) {
+      // No workspace yet — create a default one
       const defaultWs = await ensureDefaultWorkspace(supabase, user);
       setWorkspace(defaultWs);
       setWorkspaceSettings(defaultWs?.settings ?? null);
+      setLoadedFor(user.id);
       setLoading(false);
       return;
     }
@@ -50,21 +71,23 @@ export function WorkspaceProvider({ children }) {
       setWorkspaceSettings(ws.settings);
     }
 
+    setLoadedFor(user.id);
     setLoading(false);
-  }, [supabase, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on userId on purpose
+  }, [supabase, userId]);
 
   useEffect(() => {
-    if (connected && user) {
+    if (connected && userId) {
       loadWorkspace();
     } else {
       setWorkspace(null);
       setWorkspaceSettings(null);
       setLoading(false);
     }
-  }, [connected, user, loadWorkspace]);
+  }, [connected, userId, loadWorkspace]);
 
   return (
-    <WorkspaceContext.Provider value={{ workspace, workspaceId: workspace?.id ?? null, loading, reload: loadWorkspace }}>
+    <WorkspaceContext.Provider value={{ workspace, workspaceId: workspace?.id ?? null, loading: loading || (!!user && loadedFor !== user.id), reload: loadWorkspace }}>
       {children}
     </WorkspaceContext.Provider>
   );

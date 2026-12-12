@@ -70,6 +70,12 @@ The `content` column is a JSON array of blocks. Build a `<ContentRenderer>` comp
 | `info-box` | `title`, `text`, `variant` (blue or warning) | Colored info panel |
 | `stat-cards` | `cards[{number, label, sublabel}]` | Stats grid |
 | `process-steps` | `steps[{title, text}]` | Numbered step list |
+| `tool-link` | `linkText`, `href`, `label?`, `icon?` | Card linking to a page or tool on your site (href like /flood-zone-map) |
+| `related-link` | `linkText`, `slug` | "Related reading" link to another post |
+| `neighborhood-card` | `name`, `subtitle?`, `stats[{label`, `value}]`, `tags[]?` | Place summary card with stats and tags |
+| `timeline` | `items[{year`, `text}]` | Vertical timeline |
+| `chart` | `svg`, `title?`, `source?` | Inline SVG chart |
+| `video` | `youtube_id` or `src`, `title?`, `caption?` | Embedded YouTube video |
 | `prompt` | `text` | **DO NOT RENDER** — this is an internal CMS instruction block, skip it entirely |
 
 ## Supabase Connection

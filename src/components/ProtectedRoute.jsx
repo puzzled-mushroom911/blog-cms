@@ -1,14 +1,11 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useConnection } from '../contexts/ConnectionContext';
 import { useWorkspace } from '../contexts/WorkspaceContext';
 
 export default function ProtectedRoute({ children }) {
-  const { connected } = useConnection();
   const { user, sessionExpired } = useAuth();
   const { workspace, loading: wsLoading } = useWorkspace();
 
-  if (!connected) return <Navigate to="/welcome" replace />;
   if (!user || sessionExpired) return <Navigate to="/login" replace />;
 
   if (wsLoading) {

@@ -1,11 +1,5 @@
 # Blog CMS
 
-<p align="center">
-  <img src="https://moonify.ai/moonify-logo.svg" alt="Moonify" height="40">
-  <br>
-  <em>Built by the <a href="https://github.com/puzzled-mushroom911/blog-cms">Moonify.ai</a> team</em>
-</p>
-
 A **local-first** content management system for AI-generated blog posts. Runs on your machine, uses your Supabase, talks to your Claude Code. No vendor lock-in, no SaaS subscription, no telemetry — your content lives on your laptop and in your database.
 
 **Stack:** React 19 + Vite + Tailwind CSS 4 + Supabase (your project, free tier)
@@ -100,7 +94,12 @@ Then in Supabase Dashboard → Database → Webhooks → Create new: Table `feed
 
 ### Manual install (if you'd rather not use `npx blog-cms init`)
 
-If you prefer to set things up by hand: run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor, create an Auth user (Authentication → Users → Add user with "Auto Confirm" checked), then `cp .env.example .env` and paste your Project URL and anon key into `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `npm run dev` starts the CMS.
+If you prefer to set things up by hand:
+
+1. `cp .env.example .env` and paste your Project URL and anon key into `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+2. `npm run dev` and open the CMS. Click **Set up your database and account**.
+3. Copy the SQL it shows into your Supabase SQL Editor and run it. It's the same file as [`supabase/schema.sql`](supabase/schema.sql) and is safe to run again.
+4. Click **check again**, then create your login.
 
 ## Three Ways to Use the CMS
 
@@ -264,6 +263,12 @@ The CMS renders these JSON block types. Use them when generating content with Cl
 | `info-box` | `content`, `variant?` | Info or warning box (variant: `"warning"` for amber, default is blue) |
 | `stat-cards` | `cards[{number, label, sublabel?}]` | Statistics grid |
 | `process-steps` | `steps[{title, text}]` | Numbered steps |
+| `tool-link` | `linkText`, `href`, `label?`, `icon?` | Card linking to a page or tool on your site (href like /flood-zone-map) |
+| `related-link` | `linkText`, `slug` | "Related reading" link to another post |
+| `neighborhood-card` | `name`, `subtitle?`, `stats[{label`, `value}]`, `tags[]?` | Place summary card with stats and tags |
+| `timeline` | `items[{year`, `text}]` | Vertical timeline |
+| `chart` | `svg`, `title?`, `source?` | Inline SVG chart |
+| `video` | `youtube_id` or `src`, `title?`, `caption?` | Embedded YouTube video |
 | `prompt` | `text` | Internal instruction for Claude (NOT rendered on public site) |
 
 ## Project Structure
@@ -359,7 +364,7 @@ Yes. Create additional users in Supabase Auth. All authenticated users have full
 Run `npm run build` and deploy the `dist/` folder to any static host (Vercel, Netlify, Cloudflare Pages, etc.). It is a client-side app -- no server needed.
 
 **Is there a hosted version?**
-A hosted instance runs at [cms.moonify.ai](https://cms.moonify.ai) for people who want to try the CMS without running anything locally. It uses the same code in this repo and reads/writes your own Supabase project (we don't see your data either way). The recommended path is local — you get more out of the markdown sync, the MCP server, and the agentic workflow when the CMS lives on your machine.
+No. The CMS connects to exactly one Supabase project — yours — set by `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. There is no in-browser "connect a database" step, no shared hosted database, and no WordPress publishing. If you want it online, build it and put `dist/` on any static host with those two variables set.
 
 ## License
 

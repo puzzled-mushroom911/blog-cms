@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConnection } from '../contexts/ConnectionContext';
 import { useAuth } from '../contexts/AuthContext';
-import { SETUP_SQL, REQUIRED_TABLES } from '../lib/setupSql';
+import SETUP_SQL from '../../supabase/schema.sql?raw';
+
+const REQUIRED_TABLES = ['blog_posts', 'blog_topics', 'seo_pages', 'feedback', 'feedback_embeddings', 'preferences', 'workspaces', 'workspace_members', 'api_keys'];
 import { toast } from 'sonner';
 import {
   FileText, Copy, CheckCircle, AlertCircle,
@@ -11,10 +13,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { trackInstall } from '../lib/tracking';
 
 export default function Setup() {
-  const { supabase, connected, disconnect } = useConnection();
+  const { supabase, connected } = useConnection();
   const { user, signUp } = useAuth();
   const navigate = useNavigate();
 
@@ -67,17 +68,13 @@ export default function Setup() {
     if (error) {
       toast.error(error.message);
     } else {
-      // Track BYO install (fire-and-forget)
-      const conn = JSON.parse(localStorage.getItem('blog-cms-connection') || '{}');
-      if (conn.url) trackInstall(conn.url);
-
       toast.success('Account created! You can now sign in.');
       navigate('/login');
     }
   }
 
   if (!connected) {
-    navigate('/connect', { replace: true });
+    navigate('/', { replace: true });
     return null;
   }
 
@@ -210,14 +207,6 @@ export default function Setup() {
           </Button>
         )}
 
-        <div className="text-center mt-6">
-          <button
-            onClick={() => { disconnect(); navigate('/welcome'); }}
-            className="text-xs text-slate-400 hover:text-slate-600"
-          >
-            Disconnect and use a different Supabase project
-          </button>
-        </div>
       </div>
     </div>
   );

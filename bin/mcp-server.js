@@ -5,7 +5,7 @@
  *
  * Install in Claude Desktop config (~/Library/Application Support/Claude/claude_desktop_config.json):
  *
- *   "moonify-cms": {
+ *   "blog-cms": {
  *     "command": "npx",
  *     "args": ["-y", "github:puzzled-mushroom911/blog-cms"],
  *     "env": {
@@ -62,7 +62,7 @@ async function ensureWorkspace() {
 await ensureWorkspace();
 
 const server = new McpServer({
-  name: 'moonify-cms',
+  name: 'blog-cms',
   version: '1.0.0',
 });
 
