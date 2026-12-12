@@ -64,6 +64,25 @@ export function saveConfig(values) {
 }
 
 /**
+ * Full URL on the public site for a path ("/flood-zone-map") or for a post or
+ * SEO page slug. Returns null when no Site URL is set. Tolerates a trailing
+ * slash on the Site URL and a leading one on the path.
+ */
+export function siteUrlFor(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (getConfig().siteUrl || '').trim().replace(/\/+$/, '');
+  if (!base) return null;
+  return `${base}/${String(path).replace(/^\/+/, '')}`;
+}
+
+/** Path of a blog post on the public site, e.g. "/blog/my-post". */
+export function postPath(slug) {
+  const prefix = (getConfig().blogPathPrefix || '/blog').trim().replace(/\/+$/, '');
+  return `${prefix}/${slug}`;
+}
+
+/**
  * Load workspace settings into the in-memory cache.
  * Called by WorkspaceContext after loading the workspace.
  */

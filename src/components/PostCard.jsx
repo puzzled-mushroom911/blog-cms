@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Clock, Pencil, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StatusBadge from './StatusBadge';
-import { getConfig } from '../config';
+import { siteUrlFor, postPath } from '../config';
 
 /**
  * Estimates total word count across all block types in a post's content array.
@@ -49,7 +49,6 @@ function formatDate(dateStr) {
 
 export default function PostCard({ post }) {
   const words = wordCount(post.content);
-  const config = getConfig();
 
   return (
     <Card className="hover:border-slate-300 hover:shadow-sm transition-all py-0">
@@ -95,7 +94,7 @@ export default function PostCard({ post }) {
             <Pencil className="w-4 h-4" />
           </Link>
           <a
-            href={`${config.siteUrl}${config.blogPathPrefix}/${post.slug}`}
+            href={siteUrlFor(postPath(post.slug)) || undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Clock, Pencil, ExternalLink } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StatusBadge from './StatusBadge';
-import { getConfig } from '../config';
+import { getConfig, siteUrlFor, postPath } from '../config';
 
 /**
  * Estimates total word count across all block types in a post's content array.
@@ -67,9 +67,7 @@ export default function ContentCard({ item }) {
   const seoIndicator = getSeoIndicator(item);
 
   // Build the public URL
-  const publicUrl = isBlog
-    ? `${config.siteUrl}${config.blogPathPrefix}/${item.slug}`
-    : `${config.siteUrl}/${item.slug}`;
+  const publicUrl = siteUrlFor(isBlog ? postPath(item.slug) : item.slug);
 
   // Edit route
   const editRoute = isBlog ? `/posts/${item.id}` : `/seo-pages/${item.id}`;
@@ -151,7 +149,7 @@ export default function ContentCard({ item }) {
             <Pencil className="w-4 h-4" />
           </Link>
           <a
-            href={publicUrl}
+            href={publicUrl || undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"

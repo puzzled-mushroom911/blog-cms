@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Save, ExternalLink, Camera, Plus, Trash2, ChevronRight, Bot, Globe, BookOpen } from 'lucide-react';
-import { getConfig } from '../config';
+import { getConfig, siteUrlFor, postPath } from '../config';
 import ImageUpload from './ImageUpload';
 import PexelsSearch from './PexelsSearch';
 import { Input } from '@/components/ui/input';
@@ -48,7 +48,7 @@ export default function MetadataSidebar({ post, onChange, onSave, saving }) {
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
         <h3 className="font-semibold text-slate-800 text-sm">Post Settings</h3>
         <a
-          href={`${config.siteUrl}${config.blogPathPrefix}/${post.slug}`}
+          href={siteUrlFor(postPath(post.slug)) || undefined}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"

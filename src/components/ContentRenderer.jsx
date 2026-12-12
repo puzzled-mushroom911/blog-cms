@@ -34,27 +34,13 @@ import {
 import ImageUpload from "./ImageUpload";
 import PexelsSearch from "./PexelsSearch";
 import BlockNotes from "./BlockNotes";
-import { getConfig } from "../config";
+import { getConfig, siteUrlFor, postPath } from "../config";
 import { getClient } from "../lib/supabase";
 import { useWorkspace } from "../contexts/WorkspaceContext";
 
 /* ------------------------------------------------------------------ */
 /*  Link helpers for tool-link / related-link blocks                  */
 /* ------------------------------------------------------------------ */
-
-/** Full URL on the public site for a path like "/flood-zone-map", or null if no Site URL is set. */
-function siteHref(path) {
-  if (!path) return null;
-  if (/^https?:\/\//i.test(path)) return path;
-  const base = (getConfig().siteUrl || "").replace(/\/+$/, "");
-  if (!base) return null;
-  return `${base}/${String(path).replace(/^\/+/, "")}`;
-}
-
-function postPath(slug) {
-  const prefix = (getConfig().blogPathPrefix || "/blog").replace(/\/+$/, "");
-  return `${prefix}/${slug}`;
-}
 
 // One fetch of the workspace's post slugs, shared by every related-link block.
 const slugCache = new Map();
@@ -570,7 +556,7 @@ function LinkInserter({ type, index, onInsertBlock, onBack, onDone }) {
 
 /** Opens a page of the public site in a new tab; plain text when no Site URL is set. */
 function SiteLink({ path }) {
-  const href = siteHref(path);
+  const href = siteUrlFor(path);
   if (!href) {
     return (
       <span
