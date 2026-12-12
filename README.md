@@ -263,6 +263,12 @@ The CMS renders these JSON block types. Use them when generating content with Cl
 | `info-box` | `content`, `variant?` | Info or warning box (variant: `"warning"` for amber, default is blue) |
 | `stat-cards` | `cards[{number, label, sublabel?}]` | Statistics grid |
 | `process-steps` | `steps[{title, text}]` | Numbered steps |
+| `tool-link` | `linkText`, `href`, `label?`, `icon?` | Card linking to a page or tool on your site (href like /flood-zone-map) |
+| `related-link` | `linkText`, `slug` | "Related reading" link to another post |
+| `neighborhood-card` | `name`, `subtitle?`, `stats[{label`, `value}]`, `tags[]?` | Place summary card with stats and tags |
+| `timeline` | `items[{year`, `text}]` | Vertical timeline |
+| `chart` | `svg`, `title?`, `source?` | Inline SVG chart |
+| `video` | `youtube_id` or `src`, `title?`, `caption?` | Embedded YouTube video |
 | `prompt` | `text` | Internal instruction for Claude (NOT rendered on public site) |
 
 ## Project Structure

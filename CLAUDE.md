@@ -71,7 +71,7 @@ Two tabs:
 | image | text | Featured image URL |
 | meta_description | text | SEO meta description |
 | keywords | text | SEO keywords |
-| content | JSONB | Array of content blocks (paragraph, heading, list, callout, quote, image, table, stat-cards, pros-cons, info-box, process-steps) |
+| content | JSONB | Array of content blocks (see Content Block Types below) |
 | status | text | draft, needs-review, published (see Status Transitions below) |
 | editor_notes | JSONB | Array of {blockIndex, text, author, createdAt, resolved} — inline comments on content blocks (see Resolving Editor Comments workflow) |
 | sources | JSONB | Array of {url, title, type, note} — research sources (internal only, not shown on public site). Types: reddit, youtube, government, news, data, mls, local, other |
@@ -391,6 +391,12 @@ When writing blog posts, use these JSONB block types. These field names match wh
 - `{ "type": "table", "headers": ["..."], "rows": [["...", "..."]] }`
 - `{ "type": "stat-cards", "cards": [{ "number": "95%", "label": "...", "sublabel": "..." }] }`
 - `{ "type": "pros-cons", "pros": ["..."], "cons": ["..."], "prosTitle": "...", "consTitle": "..." }` (titles optional)
+- `{ "type": "tool-link", "label": "Free Tool", "href": "/flood-zone-map", "linkText": "..." }` (href is a path on your site)
+- `{ "type": "related-link", "slug": "other-post-slug", "linkText": "..." }` (slug must be a published post)
+- `{ "type": "neighborhood-card", "name": "...", "subtitle": "...", "stats": [{ "label": "...", "value": "..." }], "tags": ["..."] }`
+- `{ "type": "timeline", "items": [{ "year": "1911", "text": "..." }] }`
+- `{ "type": "chart", "svg": "<svg ...>", "title": "...", "source": "..." }`
+- `{ "type": "video", "youtube_id": "...", "title": "...", "caption": "..." }`
 
 ## Prompt Block Type
 

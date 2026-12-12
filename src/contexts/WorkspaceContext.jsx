@@ -14,6 +14,9 @@ export function WorkspaceProvider({ children }) {
   // user, we're still loading — otherwise the route guard sees "no workspace" for one
   // render after sign-in and redirects to /create-workspace.
   const [loadedFor, setLoadedFor] = useState(null);
+  // Supabase hands out a new user object on every auth event (tab refocus, hourly token
+  // refresh). Key on the id so those don't reload the workspace.
+  const userId = user?.id ?? null;
 
   const loadWorkspace = useCallback(async () => {
     if (!supabase || !user) {
@@ -23,7 +26,9 @@ export function WorkspaceProvider({ children }) {
       return;
     }
 
-    setLoading(true);
+    // No setLoading(true) here: the first load for a user is already "loading" via
+    // loadedFor below, and a later reload must not swap the page for a spinner —
+    // that unmounts the editor and throws away unsaved edits.
 
     // Find workspaces the user belongs to
     const { data: memberships, error: memberError } = await supabase
@@ -68,17 +73,18 @@ export function WorkspaceProvider({ children }) {
 
     setLoadedFor(user.id);
     setLoading(false);
-  }, [supabase, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on userId on purpose
+  }, [supabase, userId]);
 
   useEffect(() => {
-    if (connected && user) {
+    if (connected && userId) {
       loadWorkspace();
     } else {
       setWorkspace(null);
       setWorkspaceSettings(null);
       setLoading(false);
     }
-  }, [connected, user, loadWorkspace]);
+  }, [connected, userId, loadWorkspace]);
 
   return (
     <WorkspaceContext.Provider value={{ workspace, workspaceId: workspace?.id ?? null, loading: loading || (!!user && loadedFor !== user.id), reload: loadWorkspace }}>

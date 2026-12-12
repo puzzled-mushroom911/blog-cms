@@ -3,13 +3,17 @@
  *
  * Supported block types:
  *   paragraph, heading, subheading, list, callout, quote, image,
- *   table, stat-cards, pros-cons, info-box, process-steps
+ *   table, stat-cards, pros-cons, info-box, process-steps, prompt,
+ *   tool-link, related-link, neighborhood-card, timeline, chart, video
+ *
+ * Any other type is shown as a plain summary of its fields and saved
+ * unchanged.
  *
  * When `editable` is true, text blocks become contentEditable so you
  * can make quick inline corrections before saving.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DOMPurify from "dompurify";
 import {
   Plus,
@@ -22,11 +26,79 @@ import {
   Sparkles,
   Trash2,
   X,
+  Wrench,
+  Link2,
+  ExternalLink,
+  AlertTriangle,
 } from "lucide-react";
 import ImageUpload from "./ImageUpload";
 import PexelsSearch from "./PexelsSearch";
 import BlockNotes from "./BlockNotes";
 import { getConfig } from "../config";
+import { getClient } from "../lib/supabase";
+import { useWorkspace } from "../contexts/WorkspaceContext";
+
+/* ------------------------------------------------------------------ */
+/*  Link helpers for tool-link / related-link blocks                  */
+/* ------------------------------------------------------------------ */
+
+/** Full URL on the public site for a path like "/flood-zone-map", or null if no Site URL is set. */
+function siteHref(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (getConfig().siteUrl || "").replace(/\/+$/, "");
+  if (!base) return null;
+  return `${base}/${String(path).replace(/^\/+/, "")}`;
+}
+
+function postPath(slug) {
+  const prefix = (getConfig().blogPathPrefix || "/blog").replace(/\/+$/, "");
+  return `${prefix}/${slug}`;
+}
+
+// One fetch of the workspace's post slugs, shared by every related-link block.
+const slugCache = new Map();
+
+function usePostSlugs() {
+  const { workspaceId } = useWorkspace();
+  const key = workspaceId || "all";
+  const [posts, setPosts] = useState(() =>
+    Array.isArray(slugCache.get(key)) ? slugCache.get(key) : null
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const cached = slugCache.get(key);
+    if (Array.isArray(cached)) {
+      setPosts(cached);
+      return;
+    }
+    if (!cached) {
+      const supabase = getClient();
+      if (!supabase) return;
+      let query = supabase
+        .from("blog_posts")
+        .select("slug, title, status")
+        .order("title");
+      if (workspaceId) query = query.eq("workspace_id", workspaceId);
+      slugCache.set(
+        key,
+        query.then(({ data }) => {
+          slugCache.set(key, data || []);
+          return data || [];
+        })
+      );
+    }
+    Promise.resolve(slugCache.get(key)).then((data) => {
+      if (!cancelled) setPosts(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, workspaceId]);
+
+  return posts;
+}
 
 export default function ContentRenderer({
   content,
@@ -92,6 +164,8 @@ const BLOCK_TYPES = [
   { type: "quote", label: "Quote", icon: Quote },
   { type: "image", label: "Image", icon: ImagePlus },
   { type: "prompt", label: "Prompt", icon: Sparkles },
+  { type: "tool-link", label: "Tool link", icon: Wrench },
+  { type: "related-link", label: "Related post", icon: Link2 },
 ];
 
 function BlockInserter({ index, slug, onInsertBlock }) {
@@ -328,6 +402,17 @@ function BlockInserter({ index, slug, onInsertBlock }) {
             </div>
           )}
 
+          {/* Tool link / related post */}
+          {(activeType === "tool-link" || activeType === "related-link") && (
+            <LinkInserter
+              type={activeType}
+              index={index}
+              onInsertBlock={onInsertBlock}
+              onBack={() => setActiveType(null)}
+              onDone={reset}
+            />
+          )}
+
           {/* Image upload + Pexels */}
           {activeType === "image" && (
             <ImageInserter
@@ -398,6 +483,179 @@ function ImageInserter({ slug, index, onInsertBlock, onBack, onDone }) {
       </div>
     </div>
   );
+}
+
+const inputClass =
+  "w-full px-2.5 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-300 text-slate-700 placeholder:text-slate-400";
+
+function LinkInserter({ type, index, onInsertBlock, onBack, onDone }) {
+  const posts = usePostSlugs();
+  const [linkText, setLinkText] = useState("");
+  const [target, setTarget] = useState("");
+  const isTool = type === "tool-link";
+  const published = (posts || []).filter((p) => p.status === "published");
+
+  function handleInsert() {
+    const text = linkText.trim();
+    const t = target.trim();
+    if (!text || !t) return;
+    onInsertBlock(
+      index,
+      isTool
+        ? { type: "tool-link", label: "Free Tool", href: t.startsWith("/") || /^https?:/i.test(t) ? t : `/${t}`, linkText: text }
+        : { type: "related-link", slug: t, linkText: text }
+    );
+    onDone();
+  }
+
+  return (
+    <div className="p-3 space-y-2">
+      <input
+        autoFocus
+        type="text"
+        value={linkText}
+        onChange={(e) => setLinkText(e.target.value)}
+        placeholder={isTool ? "Link text, e.g. Check any address on our flood zone map" : "Link text, e.g. Still deciding? Start with our head-to-head"}
+        className={inputClass}
+      />
+      {isTool ? (
+        <input
+          type="text"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          placeholder="Page on your site, e.g. /flood-zone-map"
+          className={`${inputClass} font-mono`}
+        />
+      ) : (
+        <select
+          value={target}
+          onChange={(e) => {
+            setTarget(e.target.value);
+            if (!linkText.trim()) {
+              const p = published.find((x) => x.slug === e.target.value);
+              if (p) setLinkText(p.title);
+            }
+          }}
+          className={inputClass}
+        >
+          <option value="">{posts ? "Pick a published post..." : "Loading posts..."}</option>
+          {published.map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.title}
+            </option>
+          ))}
+        </select>
+      )}
+      <div className="flex justify-end gap-2 pt-1">
+        <button
+          type="button"
+          onClick={onBack}
+          className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          onClick={handleInsert}
+          disabled={!linkText.trim() || !target.trim()}
+          className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg
+                     hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >
+          Insert
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Opens a page of the public site in a new tab; plain text when no Site URL is set. */
+function SiteLink({ path }) {
+  const href = siteHref(path);
+  if (!href) {
+    return (
+      <span
+        className="font-mono text-xs text-slate-400"
+        title="Set your Site URL in Settings to make this clickable"
+      >
+        {path}
+      </span>
+    );
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline"
+      title={`Open ${href}`}
+    >
+      {path}
+      <ExternalLink className="w-3 h-3" />
+    </a>
+  );
+}
+
+function RelatedLinkBlock({ block, i, editable, onInlineEdit }) {
+  const posts = usePostSlugs();
+  const target = posts?.find((p) => p.slug === block.slug);
+  let problem = null;
+  if (posts && block.slug) {
+    if (!target) problem = "No post has this slug — the link is broken.";
+    else if (target.status !== "published")
+      problem = `"${target.title}" is ${target.status === "needs-review" ? "in review" : target.status}, not published — readers can't open it.`;
+  }
+
+  return (
+    <div className="my-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+        Related reading
+      </p>
+      <p className="font-semibold text-blue-700">
+        {editable ? (
+          <EditableText text={block.linkText || ""} index={i} field="linkText" onInlineEdit={onInlineEdit} />
+        ) : (
+          block.linkText
+        )}{" "}
+        &rarr;
+      </p>
+      <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+        <SiteLink path={postPath(block.slug || "")} />
+        {target && target.status === "published" && (
+          <span className="text-xs text-slate-400">{target.title}</span>
+        )}
+      </div>
+      {problem && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
+          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Timeline items are sometimes saved as JSON strings — parse those. */
+function coerceItem(item) {
+  if (item && typeof item === "object") return item;
+  if (typeof item !== "string") return {};
+  const t = item.trim();
+  if (t.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(t);
+      if (parsed && typeof parsed === "object") return parsed;
+    } catch {
+      /* not JSON — treat as text */
+    }
+  }
+  return { text: item };
+}
+
+function youtubeId(block) {
+  if (block.youtube_id) return block.youtube_id;
+  const m = String(block.src || block.url || "").match(
+    /(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/)|youtu\.be\/)([\w-]{11})/
+  );
+  return m ? m[1] : null;
 }
 
 function EditableText({ text, index, field, onInlineEdit }) {
@@ -766,14 +1024,151 @@ function renderBlock(block, i, editable, onInlineEdit, onRemoveBlock, slug) {
         </div>
       );
 
-    default:
+    case "tool-link":
       return (
-        <div
-          key={i}
-          className="my-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700"
-        >
-          Unknown block type: <code className="font-mono">{block.type}</code>
+        <div key={i} className="my-6 p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0 text-blue-600">
+            {block.icon ? <span className="text-lg">{block.icon}</span> : <Wrench className="w-4 h-4" />}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">
+              {editable ? (
+                <EditableText text={block.label || "Free Tool"} index={i} field="label" onInlineEdit={onInlineEdit} />
+              ) : (
+                block.label || "Free Tool"
+              )}
+            </p>
+            <p className="font-semibold text-blue-700">
+              {editable ? (
+                <EditableText text={block.linkText || ""} index={i} field="linkText" onInlineEdit={onInlineEdit} />
+              ) : (
+                block.linkText
+              )}{" "}
+              &rarr;
+            </p>
+            <div className="mt-1">
+              <SiteLink path={block.href || ""} />
+            </div>
+          </div>
         </div>
       );
+
+    case "related-link":
+      return (
+        <RelatedLinkBlock key={i} block={block} i={i} editable={editable} onInlineEdit={onInlineEdit} />
+      );
+
+    case "neighborhood-card":
+      return (
+        <div key={i} className="my-8 rounded-lg border border-slate-200 overflow-hidden">
+          <div className="bg-slate-800 text-white px-5 py-3">
+            <h3 className="font-bold">{block.name}</h3>
+            {block.subtitle && <p className="text-white/70 text-sm mt-0.5">{block.subtitle}</p>}
+          </div>
+          <div className="p-5">
+            {block.stats?.length > 0 && (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {block.stats.map((stat, j) => (
+                  <div key={j}>
+                    <div className="font-bold text-slate-800 text-sm">{stat.value}</div>
+                    <div className="text-xs text-slate-500">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {block.tags?.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-3 mt-3 border-t border-slate-100">
+                {block.tags.map((tag, j) => (
+                  <span key={j} className="text-xs bg-slate-100 px-2.5 py-0.5 rounded-full text-slate-600">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+
+    case "timeline": {
+      const items = (block.items || []).map(coerceItem);
+      return (
+        <div key={i} className="my-8 space-y-4">
+          {items.map((item, j) => (
+            <div key={j} className="flex gap-3 items-start">
+              <div className="flex flex-col items-center flex-shrink-0 self-stretch">
+                <div className="w-2.5 h-2.5 bg-blue-500 rounded-full mt-1" />
+                {j < items.length - 1 && <div className="w-0.5 flex-1 bg-blue-100 mt-1" />}
+              </div>
+              <div className="pb-1">
+                {item.year && <div className="text-sm font-bold text-slate-800">{item.year}</div>}
+                <p className="text-slate-600 text-sm mt-0.5 leading-relaxed">{item.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    case "chart":
+      return (
+        <figure key={i} className="my-8 p-5 bg-white rounded-lg border border-slate-200">
+          {block.title && <h4 className="text-center font-bold text-slate-800 mb-3 text-sm">{block.title}</h4>}
+          <div
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(block.svg || "", { USE_PROFILES: { svg: true, svgFilters: true } }),
+            }}
+          />
+          {block.source && <figcaption className="text-center text-xs text-slate-400 mt-2">{block.source}</figcaption>}
+        </figure>
+      );
+
+    case "video": {
+      const id = youtubeId(block);
+      return (
+        <figure key={i} className="my-8">
+          {block.title && <p className="font-semibold text-slate-800 text-sm mb-2">{block.title}</p>}
+          {id ? (
+            <div className="aspect-video rounded-lg overflow-hidden bg-slate-100">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${id}`}
+                title={block.title || "Video"}
+                className="w-full h-full"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+          ) : (
+            <a href={block.src} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline break-all">
+              {block.src}
+            </a>
+          )}
+          {block.caption && <figcaption className="text-xs text-slate-500 mt-2">{block.caption}</figcaption>}
+        </figure>
+      );
+    }
+
+    default: {
+      const fields = Object.entries(block).filter(
+        ([k, v]) => k !== "type" && (typeof v === "string" || typeof v === "number")
+      );
+      return (
+        <div key={i} className="my-4 p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">
+            {block.type || "block"} &middot; no preview in the CMS, saved as-is
+          </p>
+          {fields.length > 0 ? (
+            <dl className="space-y-0.5">
+              {fields.map(([k, v]) => (
+                <div key={k} className="flex gap-2">
+                  <dt className="font-mono text-xs text-slate-400 flex-shrink-0">{k}</dt>
+                  <dd className="text-slate-600 break-words min-w-0">{String(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+      );
+    }
   }
 }
